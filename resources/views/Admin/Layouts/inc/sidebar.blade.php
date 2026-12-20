@@ -92,6 +92,7 @@
             <li class="menu {{ Request::routeIs('admin.sport.*') ? 'active' : '' }}"><a href="{{ route('admin.sport.index') }}" class="dropdown-toggle"><div class="admin-menu-label"><x-feather-icon name="award" class="admin-menu-icon" /><span>{{ trans('admin.sport.sport') }}</span></div></a></li>
 
             <li class="navigation-section"><span>{{ $isArabic ? 'الاشتراكات والتقارير' : 'Billing & reports' }}</span></li>
+            <li class="menu {{ Request::routeIs('admin.campaigns.*') ? 'active' : '' }}"><a href="{{ route('admin.campaigns.index') }}" class="dropdown-toggle"><div class="admin-menu-label"><x-feather-icon name="link-2" class="admin-menu-icon" /><span>{{ trans('admin.campaigns.menu') }}</span></div></a></li>
             <li class="menu {{ Request::routeIs('admin.saas-plans.*') ? 'active' : '' }}"><a href="{{ route('admin.saas-plans.index') }}" class="dropdown-toggle"><div class="admin-menu-label"><x-feather-icon name="layers" class="admin-menu-icon" /><span>{{ trans('admin.saas.plans') }}</span></div></a></li>
             <li class="menu {{ $reportsOpen ? 'active' : '' }}">
                 <a href="#report" data-bs-toggle="collapse" aria-expanded="{{ $reportsOpen ? 'true' : 'false' }}" class="dropdown-toggle {{ $reportsOpen ? '' : 'collapsed' }}">

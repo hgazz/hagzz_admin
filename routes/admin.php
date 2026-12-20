@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CampaignTrackingController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SubscriptionRevenueController;
 use App\Http\Controllers\Admin\InvoicePrintController;
@@ -228,6 +229,14 @@ Route::group(
                     Route::post('/generate', 'generate')->name('generate');
                     Route::post('/invoices/{invoice}/payments', 'payment')->name('payments.store');
                     Route::put('/invoices/{invoice}/void', 'void')->name('invoices.void');
+                });
+
+                Route::prefix('campaigns')->as('campaigns.')->controller(CampaignTrackingController::class)->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/links', 'storeLink')->name('links.store');
+                    Route::post('/links/bulk', 'bulkImport')->name('links.bulk');
+                    Route::delete('/links/{campaignLink}', 'destroyLink')->name('links.destroy');
+                    Route::get('/export', 'export')->name('export');
                 });
             });
         });

@@ -43,7 +43,11 @@ class Academies extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['business_type' => 'string'];
+    protected $casts = [
+        'business_type' => 'string',
+        'trial_months' => 'integer',
+        'trial_ends_at' => 'date',
+    ];
 
     public static array $translatableColumns = [
         'commercial_name'=>[
