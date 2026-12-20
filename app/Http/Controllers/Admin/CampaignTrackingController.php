@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Academies;
 use App\Models\CampaignClick;
+use App\Models\CampaignLead;
 use App\Models\CampaignLink;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -52,13 +53,17 @@ class CampaignTrackingController extends Controller
 
         $dataset = $this->buildDataset($filters);
 
+        $leadsReady = Schema::hasTable('campaign_leads');
+
         return view('Admin.pages.campaigns.index', [
             'tablesReady' => true,
+            'leadsReady' => $leadsReady,
             'rows' => $dataset['rows'],
             'filters' => $filters,
             'sources' => $dataset['sources'],
             'campaigns' => $dataset['campaigns'],
             'metrics' => $dataset['metrics'],
+            'recentLeads' => $leadsReady ? CampaignLead::query()->orderByDesc('id')->limit(50)->get() : collect(),
             'recentClicks' => CampaignClick::query()->orderByDesc('id')->limit(20)->get(),
             'unattributedAcademies' => Academies::query()
                 ->whereNull('referral_code')
@@ -285,17 +290,35 @@ class CampaignTrackingController extends Controller
             ->get()
             ->groupBy('referral_code');
 
+        $leadsReady = Schema::hasTable('campaign_leads');
+        $leadsByCode = $leadsReady
+            ? CampaignLead::query()
+                ->whereNotNull('ref_code')
+                ->where('ref_code', '!=', '')
+                ->orderByDesc('id')
+                ->get()
+                ->groupBy('ref_code')
+            : collect();
+        $unattributedLeads = $leadsReady
+            ? CampaignLead::query()
+                ->where(function ($q) {
+                    $q->whereNull('ref_code')->orWhere('ref_code', '');
+                })
+                ->count()
+            : 0;
+
         $unattributedSignups = Academies::query()
             ->where(function ($q) {
                 $q->whereNull('referral_code')->orWhere('referral_code', '');
             })
             ->whereNotNull('signup_campaign')
-            ->count();
+            ->count() + $unattributedLeads;
 
         $allCodes = collect()
             ->merge($links->keys())
             ->merge($clickStats->keys())
             ->merge($convertedAcademies->keys())
+            ->merge($leadsByCode->keys())
             ->filter(fn ($c) => is_string($c) && trim($c) !== '')
             ->unique()
             ->values();
@@ -303,21 +326,17 @@ class CampaignTrackingController extends Controller
         $landingBase = self::DEFAULT_LANDING_BASE;
 
         /** @var Collection<int, array<string, mixed>> $allRows */
-        $allRows = $allCodes->map(function (string $refCode) use ($links, $clickStats, $convertedAcademies, $landingBase) {
+        $allRows = $allCodes->map(function (string $refCode) use ($links, $clickStats, $convertedAcademies, $leadsByCode, $landingBase) {
             $link = $links->get($refCode);
             $stat = $clickStats->get($refCode);
             $academiesForCode = $convertedAcademies->get($refCode, collect());
+            $leadsForCode = $leadsByCode->get($refCode, collect());
             $firstAcademy = $academiesForCode->first();
+            $firstLead = $leadsForCode->first();
 
-            $source = $link?->source ?: ($firstAcademy?->signup_source ?: ($stat?->last_source ?: 'sms'));
-            $campaign = $link?->campaign ?: ($firstAcademy?->signup_campaign ?: ($stat?->last_campaign ?: '6months_free'));
-            $trialMonths = (int) ($link?->trial_months ?: ($firstAcademy?->trial_months ?: 6));
-
-            $query = http_build_query(array_filter([
-                'ref' => $refCode,
-                'utm_source' => $source,
-                'utm_campaign' => $campaign,
-            ], fn ($v) => $v !== null && $v !== ''));
+            $source = $link?->source ?: ($firstLead?->source ?: ($firstAcademy?->signup_source ?: ($stat?->last_source ?: 'sms')));
+            $campaign = $link?->campaign ?: ($firstLead?->campaign ?: ($firstAcademy?->signup_campaign ?: ($stat?->last_campaign ?: '6months_free')));
+            $trialMonths = (int) ($link?->trial_months ?: ($firstLead?->trial_months ?: ($firstAcademy?->trial_months ?: 6)));
 
             $academyName = null;
             if ($firstAcademy) {
@@ -325,7 +344,11 @@ class CampaignTrackingController extends Controller
                     ?: $firstAcademy->getTranslation('commercial_name', 'ar', false)
                     ?: $firstAcademy->getTranslation('commercial_name', 'en', false)
                     ?: $firstAcademy->name;
+            } elseif ($firstLead) {
+                $academyName = $firstLead->name;
             }
+
+            $isConverted = $academiesForCode->isNotEmpty() || $leadsForCode->isNotEmpty();
 
             return [
                 'link_id' => $link?->id,
@@ -337,15 +360,15 @@ class CampaignTrackingController extends Controller
                 'source' => $source,
                 'campaign' => $campaign,
                 'trial_months' => $trialMonths,
-                'tracking_url' => $landingBase . '/s?' . $query,
+                'tracking_url' => $landingBase . '/s/' . urlencode($refCode),
                 'clicks_count' => (int) ($stat?->clicks_count ?? 0),
                 'last_click_at' => $stat?->last_click_at,
-                'converted' => $academiesForCode->isNotEmpty(),
-                'conversions_count' => $academiesForCode->count(),
-                'registered_at' => $firstAcademy?->created_at?->format('Y-m-d H:i'),
+                'converted' => $isConverted,
+                'conversions_count' => $academiesForCode->count() + $leadsForCode->count(),
+                'registered_at' => $firstLead?->created_at?->format('Y-m-d H:i') ?? $firstAcademy?->created_at?->format('Y-m-d H:i'),
                 'registered_academy_id' => $firstAcademy?->id,
                 'registered_academy_name' => $academyName,
-                'registered_phone' => $firstAcademy?->phone,
+                'registered_phone' => $firstLead?->phone ?? $firstAcademy?->phone,
                 'registered_email' => $firstAcademy?->email,
                 'trial_ends_at' => $firstAcademy?->trial_ends_at?->format('Y-m-d'),
             ];

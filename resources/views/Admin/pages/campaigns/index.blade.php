@@ -286,6 +286,38 @@
         </div>
     </div>
 
+    @if (!empty($leadsReady) && isset($recentLeads) && $recentLeads->isNotEmpty())
+    <div class="card mb-4">
+        <div class="card-header"><h2 class="h6 fw-bold mb-0">{{ $isAr ? 'أحدث طلبات الاستفادة من العرض (الاسم + الهاتف)' : 'Latest Campaign Leads (Name + Phone)' }}</h2></div>
+        <div class="card-body table-responsive">
+            <table class="table table-sm table-striped align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>{{ trans('admin.campaigns.time') }}</th>
+                        <th>{{ $isAr ? 'الاسم' : 'Name' }}</th>
+                        <th>{{ trans('admin.campaigns.phone') }}</th>
+                        <th>{{ trans('admin.campaigns.ref_code') }}</th>
+                        <th>{{ trans('admin.campaigns.source') }}</th>
+                        <th>{{ trans('admin.campaigns.trial_months') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($recentLeads as $lead)
+                        <tr>
+                            <td class="text-nowrap" dir="ltr">{{ $lead->created_at?->format('Y-m-d H:i') }}</td>
+                            <td class="fw-semibold">{{ $lead->name }}</td>
+                            <td dir="ltr">{{ $lead->phone }}</td>
+                            <td><code dir="ltr">{{ $lead->ref_code ?: '—' }}</code></td>
+                            <td dir="ltr">{{ $lead->source ?: '—' }}</td>
+                            <td><span class="badge bg-success">{{ $lead->trial_months }}</span></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
+
     @if ($recentClicks->isNotEmpty())
     <div class="card mb-4">
         <div class="card-header"><h2 class="h6 fw-bold mb-0">{{ trans('admin.campaigns.recent_clicks') }}</h2></div>

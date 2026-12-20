@@ -27,12 +27,6 @@ class CampaignLink extends Model
     public function getTrackingUrlAttribute(): string
     {
         $base = rtrim((string) config('app.landing_url', 'https://hagzz.el7lm.com'), '/');
-        $params = array_filter([
-            'ref' => $this->ref_code,
-            'utm_source' => $this->source,
-            'utm_campaign' => $this->campaign,
-        ], fn ($v) => $v !== null && $v !== '');
-
-        return $base . '/s' . ($params ? '?' . http_build_query($params) : '');
+        return $base . '/s/' . urlencode($this->ref_code);
     }
 }
