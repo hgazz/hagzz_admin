@@ -228,6 +228,7 @@ class CampaignTrackingController extends Controller
                 'converted',
                 'registered_at',
                 'academy_name',
+                'players_count',
                 'registered_phone',
                 'registered_email',
                 'trial_months',
@@ -245,6 +246,7 @@ class CampaignTrackingController extends Controller
                     $row['converted'] ? 'Yes' : 'No',
                     $row['registered_at'] ?? '',
                     $row['registered_academy_name'] ?? '',
+                    $row['players_count'] ?? '',
                     $row['registered_phone'] ?? '',
                     $row['registered_email'] ?? '',
                     $row['trial_months'],
@@ -345,7 +347,7 @@ class CampaignTrackingController extends Controller
                     ?: $firstAcademy->getTranslation('commercial_name', 'en', false)
                     ?: $firstAcademy->name;
             } elseif ($firstLead) {
-                $academyName = $firstLead->name;
+                $academyName = $firstLead->academy_name ?: $firstLead->name;
             }
 
             $isConverted = $academiesForCode->isNotEmpty() || $leadsForCode->isNotEmpty();
@@ -368,6 +370,7 @@ class CampaignTrackingController extends Controller
                 'registered_at' => $firstLead?->created_at?->format('Y-m-d H:i') ?? $firstAcademy?->created_at?->format('Y-m-d H:i'),
                 'registered_academy_id' => $firstAcademy?->id,
                 'registered_academy_name' => $academyName,
+                'players_count' => $firstLead?->players_count,
                 'registered_phone' => $firstLead?->phone ?? $firstAcademy?->phone,
                 'registered_email' => $firstAcademy?->email,
                 'trial_ends_at' => $firstAcademy?->trial_ends_at?->format('Y-m-d'),
